@@ -45,13 +45,13 @@ bool executer_tests() {
     ok = ok && compresse_long == vector<uint8_t>{255, 'A', 45, 'A'};
     ok = ok && rle_decoder(compresse_long) == trois_cents;
 
-    bool exception_levée = false;
+    bool exception_levee = false;
     try {
         rle_decoder({42});
     } catch (const invalid_argument&) {
-        exception_levée = true;
+        exception_levee = true;
     }
-    ok = ok && exception_levée;
+    ok = ok && exception_levee;
 
     return ok;
 }
