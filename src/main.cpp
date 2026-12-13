@@ -1,10 +1,10 @@
 #include "rle.hpp"
 
-#include <fstream>
-#include <iostream>
-#include <stdexcept>
-#include <string>
-#include <vector>
+#include <fstream>   // Classes de flux de fichiers (std::ifstream, std::ofstream, std::fstream) pour lire et écrire dans des fichiers
+#include <iostream>  // Flux d'entrée/sortie standard (std::cin, std::cout, std::cerr, std::clog) pour la console
+#include <stdexcept> // Classes d'exceptions standard (std::runtime_error, std::out_of_range, std::invalid_argument, etc.)
+#include <string>    // Classe std::string et fonctions/conversions associées (std::stoi, std::to_string, etc.)
+#include <vector>    // Conteneur tableau dynamique std::vector pour des collections redimensionnables
 
 using namespace std;
 
@@ -15,16 +15,43 @@ vector<uint8_t> lire_fichier(const string& chemin) {
     }
 
     streamsize taille = fichier.tellg();
+
+    if (taille < 0) {
+        throw runtime_error("Impossible de déterminer la taille du fichier : " + chemin);
+    }
+
     fichier.seekg(0, ios::beg);
 
     vector<uint8_t> donnees(static_cast<size_t>(taille));
-    // TODO : Exercice 2.1 : lire taille octets dans donnees.data().
+    // La lecture s'effectue en octets bruts grâce à reinterpret_cast<char*>
+    if (taille > 0) {
+        fichier.read(reinterpret_cast<char*>(donnees.data()),
+                     static_cast<streamsize>(donnees.size()));
+
+        if (!fichier) {
+            throw runtime_error("Impossible de lire complètement le fichier : " + chemin);
+        }
+    }
+
     return donnees;
 }
 
-void ecrire_fichier(const string& chemin,
-                    const vector<uint8_t>& donnees) {
-    // TODO : Exercice 2.1 : ouvrir en écriture binaire et écrire donnees.
+void ecrire_fichier(const string& chemin, const vector<uint8_t>& donnees) {
+    // Le mode binaire évite toute conversion de fin de ligne selon la plateforme.
+    ofstream fichier(chemin, ios::binary | ios::trunc);
+
+    if (!fichier) {
+        throw runtime_error("Impossible d'ouvrir le fichier en écriture : " + chemin);
+    }
+
+    if (!donnees.empty()) {
+        fichier.write(reinterpret_cast<const char*>(donnees.data()),
+                      static_cast<streamsize>(donnees.size()));
+
+        if (!fichier) {
+            throw runtime_error("Impossible d'écrire complètement le fichier : " + chemin);
+        }
+    }
 }
 
 bool executer_tests() {
@@ -87,7 +114,15 @@ int main(int argc, char* argv[]) {
         auto octets = lire_fichier(entree);
         vector<uint8_t> resultat;
 
-        // TODO : Exercice 2.2 : appeler rle_encoder pour c ou rle_decoder pour d.
+        // Choisir la transformation selon le mode demandé par l'utilisateur.
+        if (mode == "c") {
+            resultat = rle_encoder(octets);
+        } else if (mode == "d") {
+            resultat = rle_decoder(octets);
+        } else {
+            throw invalid_argument(
+                "Mode invalide : utiliser 'c' pour compresser ou 'd' pour décompresser.");
+        }
 
         ecrire_fichier(sortie, resultat);
         return 0;
